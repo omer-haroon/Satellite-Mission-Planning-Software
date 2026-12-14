@@ -8,5 +8,10 @@ channels-redis>=4.2,<5  # only used when REDIS_URL is set
 paho-mqtt>=2.0,<3       # MQTT client (same API version as backend_reference/mqtt_ingest.py)
 python-dotenv>=1.0      # optional: loads a .env file if present
 
+# AI status assistant
+requests>=2.31,<3       # talks to the local Ollama server
+numpy>=1.26
+scikit-learn>=1.4,<2    # Isolation Forest anomaly detection (the assistant falls back to a z-score without it)
+
 # Only needed when DB_ENGINE=mysql (MySQL 8.x per the architecture diagram):
 # mysqlclient>=2.2

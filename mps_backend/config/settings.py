@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "channels",
     "telemetry",
+    "assistant",  # read-only AI status assistant (local LLM + anomaly detection)
 ]
 
 MIDDLEWARE = [
@@ -130,6 +131,8 @@ REST_FRAMEWORK = {
     # Read-only API at this stage. JWT + role checks (Security & Authentication plan)
     # are added here later, e.g. DEFAULT_AUTHENTICATION_CLASSES / DEFAULT_PERMISSION_CLASSES.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    # The assistant endpoint is rate limited (it runs a database query set and a local LLM call).
+    "DEFAULT_THROTTLE_RATES": {"assistant": os.getenv("ASSISTANT_RATE", "20/min")},
 }
 
 CORS_ALLOWED_ORIGINS = env_list(
@@ -150,6 +153,15 @@ MQTT = {
     "CA_FILE": os.getenv("MQTT_CA_FILE", ""),
     "CLIENT_ID": os.getenv("MQTT_CLIENT_ID", "mps-backend-ingest"),
 }
+
+# ------------------------------------------------------------- AI status assistant
+# Local, open-source LLM served by Ollama (https://ollama.com). Nothing leaves this machine.
+ASSISTANT_LLM_ENABLED = env_bool("ASSISTANT_LLM", True)        # 0 = always use the rule-based summary
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")        # e.g. qwen2.5:7b or llama3.1:8b if you have the RAM/GPU
+OLLAMA_TIMEOUT_S = float(os.getenv("OLLAMA_TIMEOUT_S", "60"))
+ASSISTANT_GAP_S = float(os.getenv("ASSISTANT_GAP_S", "10"))    # silence longer than this = a data gap (packets arrive at 1 Hz)
+ASSISTANT_MAX_WINDOW_H = float(os.getenv("ASSISTANT_MAX_WINDOW_H", "48"))
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

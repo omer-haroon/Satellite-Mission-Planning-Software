@@ -88,6 +88,8 @@ class ApiRoot(APIView):
             "telemetry": r("telemetry-list") + "?sat_id=&from=&to=&order=&limit=&offset=",
             "telemetry_aggregate": r("telemetry-aggregate") + "?sat_id=&bucket=minute|hour|day&from=&to=",
             "alerts": r("alert-list") + "?sat_id=&active=&severity=&kind=&from=&to=",
+            "assistant_ask": r("assistant-ask") + '  (POST {"question": "..."})',
+            "assistant_status": r("assistant-status"),
             "websocket": "ws://<host>/ws/telemetry/?sat_id=<optional>",
         })
 

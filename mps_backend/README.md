@@ -88,14 +88,37 @@ CORS allows `http://localhost:3000` and `:5173` (`CORS_ALLOWED_ORIGINS`).
 
 `type` is one of `telemetry`, `status`, `alert_opened`, `alert_resolved`.
 
+## AI status assistant (read-only)
+
+`POST /api/assistant/ask/` answers questions like *"What happened to the satellite today?"* with a short
+summary of telemetry status and detected anomalies. It is **information only**: there is no code path
+from the assistant to the satellites (a test enforces that the package contains no writes and no MQTT).
+
+```
+question -> [facts.py]   parse satellite + time window, query the database (SELECT only)
+         -> [anomaly.py] Isolation Forest on lagged numeric telemetry (AI anomaly detection)
+         -> [llm.py]     local LLM (Ollama) writes 3-5 sentences from the fact sheet
+         -> answer + the facts it was based on
+```
+
+* The model never sees raw telemetry or the database, only the computed fact sheet.
+* Every number in the model's answer must exist in the fact sheet; otherwise the answer is discarded and
+  a rule-based summary is returned (`grounded: false`). If Ollama is off or slow the same fallback is used.
+* Asking for a command ("reboot SAT-01") returns a fixed information-only reply without calling the model.
+* `GET /api/assistant/status/` tells the dashboard whether Ollama and the model are available.
+* Rate limited to `ASSISTANT_RATE` (default 20/min per client). Settings: see `.env.example`.
+
+Try it without the broker or simulator: `python manage.py seed_demo --flush` loads simulator-faithful data
+with injected faults through the normal ingest pipeline. Full instructions: `../AI_SETUP_GUIDE.md`.
+
 ## Tests
 
 ```bat
 python manage.py test telemetry
 ```
 
-42 tests: validation (including a real captured simulator message), alert rules, sequence logic, the
-ingest pipeline against a real database, every API endpoint, and the WebSocket. Passes on Django 4.2 and
+92 tests (46 telemetry + 46 assistant): validation (including a real captured simulator message), alert rules, sequence logic, the
+ingest pipeline against a real database, every API endpoint, the WebSocket, and the AI assistant (anomaly detection, question parsing, grounding check, API, read-only guarantee). Passes on Django 4.2 and
 5.2. Also verified end to end with the real C++ simulator, Mosquitto and Redis (3 satellites, faults
 raised and cleared, listener restart, simulator restart, malformed messages).
 
